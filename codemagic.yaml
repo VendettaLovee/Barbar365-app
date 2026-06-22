@@ -7,10 +7,6 @@ workflows:
     max_build_duration: 60
     instance_type: mac_mini_m1
     environment:
-      android_signing:
-        # If you set up Android code signing in Codemagic environment, it will automatically apply.
-        # Otherwise, the app compiles an unsigned/debug APK successfully out-of-the-box.
-        - keystore: upload_key
       vars:
         # Define fallback environment variables if needed
         PACKAGE_NAME: "com.example"
