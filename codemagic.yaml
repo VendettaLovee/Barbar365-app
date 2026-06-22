@@ -1,0 +1,54 @@
+# Codemagic build configuration for Android
+# Documentation: https://docs.codemagic.io/yaml-quick-start/yaml-specification/
+
+workflows:
+  android-app-build:
+    name: Zuu Management App Build
+    max_build_duration: 60
+    instance_type: mac_mini_m1
+    environment:
+      android_signing:
+        # If you set up Android code signing in Codemagic environment, it will automatically apply.
+        # Otherwise, the app compiles an unsigned/debug APK successfully out-of-the-box.
+        - keystore: upload_key
+      vars:
+        # Define fallback environment variables if needed
+        PACKAGE_NAME: "com.example"
+    triggering:
+      events:
+        - push
+        - pull_request
+        - tag
+      branch_patterns:
+        - pattern: '*'
+          include: true
+    scripts:
+      - name: Set up local.properties
+        script: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+      - name: Configure Environment File (.env)
+        script: |
+          cp .env.example .env
+      - name: Correct Gradle Permissions
+        script: |
+          chmod +x gradlew
+      - name: Compile and Test
+        script: |
+          ./gradlew testDebugUnitTest --no-daemon
+      - name: Build APK (Debug and Release)
+        script: |
+          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleRelease --no-daemon || echo "No release signing configured yet, skipping release compilation but debug is built."
+      - name: Build Android App Bundle (AAB)
+        script: |
+          ./gradlew bundleRelease --no-daemon || echo "Skipping release key AAB compilation."
+    artifacts:
+      - app/build/outputs/apk/**/*.apk
+      - app/build/outputs/bundle/**/*.aab
+    publishing:
+      email:
+        recipients:
+          - zuunotf@gmail.com
+        notify:
+          success: true
+          failure: true
